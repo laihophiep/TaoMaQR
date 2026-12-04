@@ -1,1 +1,838 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Tạo Mã QR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6f5;
+        --surface: #ffffff;
+        --surface-2: #eef2f0;
+        --ink: #14201c;
+        --ink-2: #43554e;
+        --ink-3: #71837b;
+        --line: #d8e0dc;
+        --accent: #0e7a5f;
+        --accent-strong: #0a5f4a;
+        --accent-soft: #e2f2ec;
+        --warn-bg: #fdf3e3;
+        --warn-ink: #7a4b12;
+        --danger: #b3372a;
+        --qr-paper: #ffffff;
+        --shadow: 0 1px 2px rgba(20, 32, 28, .05), 0 12px 32px -12px rgba(20, 32, 28, .18);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1311;
+          --surface: #151d1a;
+          --surface-2: #1c2622;
+          --ink: #e8f0ec;
+          --ink-2: #a9bcb3;
+          --ink-3: #7d9187;
+          --line: #2a3833;
+          --accent: #2fbd94;
+          --accent-strong: #54d3ab;
+          --accent-soft: #123128;
+          --warn-bg: #33270f;
+          --warn-ink: #f0c98a;
+          --danger: #e0786a;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.6);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.5;
+      }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
 
+      header.intro { margin-bottom: 22px; }
+      header.intro h1 {
+        font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+        font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 8px;
+      }
+      header.intro p { margin: 0; color: var(--ink-2); font-size: 1rem; max-width: 56ch; }
+      header.intro p strong { color: var(--ink); }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+      @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+      .panel {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+      }
+      .controls { padding: 20px; }
+
+      /* Tabs */
+      .tabs { display: flex; gap: 6px; background: var(--surface-2); border-radius: 10px; padding: 5px; margin-bottom: 20px; }
+      .tabs button {
+        flex: 1; border: 0; background: transparent; color: var(--ink-2);
+        font: inherit; font-weight: 600; font-size: .95rem; cursor: pointer;
+        border-radius: 7px; padding: 8px 6px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      }
+      .tabs button svg { width: 17px; height: 17px; flex: none; }
+      .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(20,32,28,.14); }
+      .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+      .field { margin-bottom: 16px; }
+      .field:last-child { margin-bottom: 0; }
+      label.lbl { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+      .hint { font-size: .82rem; color: var(--ink-3); margin-top: 5px; }
+      input[type="text"], input[type="url"], input[type="password"], input[type="number"], select, textarea {
+        width: 100%; font: inherit; font-size: .98rem; color: var(--ink);
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 9px;
+        padding: 9px 12px;
+      }
+      textarea { resize: vertical; min-height: 74px; }
+      input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+
+      .pw-wrap { position: relative; }
+      .pw-wrap input { padding-right: 52px; }
+      .pw-toggle {
+        position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+        border: 0; background: transparent; color: var(--accent); font: inherit;
+        font-size: .82rem; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 6px;
+      }
+      .checkline { display: flex; align-items: center; gap: 10px; font-size: .93rem; cursor: pointer; padding: 6px 0; min-height: 2.25rem; }
+      .checkline input { width: 19px; height: 19px; accent-color: var(--accent); flex: none; }
+
+      .divider { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+      .sect-title { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 12px; }
+
+      .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+      .swatch {
+        width: 38px; height: 38px; border-radius: 9px; cursor: pointer; padding: 0;
+        border: 2px solid var(--line); display: grid; place-items: center;
+      }
+      .swatch span { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,.18); display: block; }
+      .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+      .color-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+      .color-pick { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; font-weight: 600; }
+      .color-pick input[type="color"] {
+        width: 64px; height: 40px; padding: 3px; border: 1.5px solid var(--line);
+        border-radius: 9px; background: var(--surface); cursor: pointer;
+      }
+      input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; }
+      .range-head { display: flex; justify-content: space-between; align-items: baseline; }
+      .range-head output { font-family: "JetBrains Mono", monospace; font-size: .88rem; color: var(--ink-2); }
+
+      /* Preview */
+      .preview { padding: 20px; position: sticky; top: 16px; }
+      @media (max-width: 860px) { .preview { position: static; } }
+      .qr-frame {
+        background:
+          repeating-conic-gradient(#e8ecea 0% 25%, #ffffff 0% 50%) 0 0 / 22px 22px;
+        border: 1px solid var(--line); border-radius: 10px;
+        display: grid; place-items: center; padding: 18px; min-height: 300px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .qr-frame { background: repeating-conic-gradient(#232d29 0% 25%, #1a221f 0% 50%) 0 0 / 22px 22px; }
+      }
+      /* Thư viện QR tự đặt inline style width/height = 640px cho canvas.
+         max-width ép chiều ngang co lại nhưng height inline vẫn giữ 640px
+         khiến mã bị kéo méo thành hình chữ nhật — phải ghi đè bằng !important
+         và khóa tỉ lệ 1:1 để mã luôn vuông. */
+      .qr-frame canvas, .qr-frame img {
+        max-width: 100%; width: auto; height: auto !important;
+        aspect-ratio: 1 / 1; display: block;
+      }
+      .qr-empty { color: var(--ink-3); text-align: center; font-size: .93rem; padding: 24px 10px; }
+      .payload {
+        font-family: "JetBrains Mono", monospace; font-size: .76rem; color: var(--ink-2);
+        background: var(--surface-2); border-radius: 8px; padding: 9px 11px; margin-top: 14px;
+        word-break: break-all; max-height: 76px; overflow: auto;
+      }
+      .payload:empty { display: none; }
+      .warn {
+        display: none; margin-top: 12px; background: var(--warn-bg); color: var(--warn-ink);
+        border-radius: 8px; padding: 9px 12px; font-size: .86rem;
+      }
+      .warn.show { display: block; }
+      .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+      .btn {
+        font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer;
+        border-radius: 9px; padding: 10px 12px; border: 1.5px solid transparent;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      }
+      .btn svg { width: 17px; height: 17px; }
+      .btn-primary { background: var(--accent); color: #fff; }
+      .btn-primary:hover { background: var(--accent-strong); }
+      .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+      .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .toast {
+        margin-top: 12px; font-size: .88rem; color: var(--accent-strong); font-weight: 600;
+        min-height: 1.3em; text-align: center;
+      }
+
+      /* Dàn trang A4 */
+      .sheet { margin-top: 22px; padding: 20px; }
+      .sheet h2 { font-size: 1.05rem; margin: 0 0 4px; font-weight: 700; }
+      .sheet .sub { color: var(--ink-2); font-size: .92rem; margin: 0 0 16px; max-width: 62ch; }
+      .sheet-controls { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: flex-start; margin-bottom: 14px; }
+      .sheet-controls .field { margin-bottom: 0; }
+      .sheet-controls select { min-width: 170px; }
+      .sheet-controls input[type="number"] { width: 130px; }
+      .sheet-checks { display: flex; flex-direction: column; }
+      .sheet-info { font-size: .92rem; color: var(--ink-2); margin: 0 0 12px; }
+      .sheet-info strong { color: var(--ink); }
+      .a4-preview {
+        background: #ffffff; border: 1px solid var(--line); border-radius: 6px;
+        aspect-ratio: 210 / 297; width: 100%; max-width: 430px; margin: 0 auto;
+        padding: 4.8%; display: grid; gap: 1.4%; justify-content: center; box-shadow: var(--shadow);
+      }
+      .a4-preview .cell {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        min-height: 0; min-width: 0; overflow: hidden;
+      }
+      .a4-preview .cell.cut { border: 1px dashed #aebbb4; }
+      .a4-preview .cell img { width: 86%; aspect-ratio: 1 / 1; display: block; }
+      .a4-preview .cell .cap {
+        font-size: clamp(5px, 1.6vw, 9px); line-height: 1.3; color: #333; text-align: center;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 2px;
+      }
+      .a4-empty { grid-column: 1 / -1; align-self: center; text-align: center; color: var(--ink-3); font-size: .92rem; padding: 20px 10px; }
+      .sheet-actions { margin-top: 16px; display: flex; justify-content: center; }
+      .sheet-actions .btn { min-width: 240px; }
+      .print-hint {
+        margin: 14px auto 0; max-width: 62ch; font-size: .88rem; color: var(--ink-2);
+        background: var(--surface-2); border-radius: 9px; padding: 10px 14px;
+      }
+      .print-hint strong { color: var(--ink); }
+
+      .tips { margin-top: 22px; padding: 18px 20px; }
+      .tips h2 { font-size: 1rem; margin: 0 0 8px; font-weight: 700; }
+      .tips ul { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: .92rem; }
+      .tips li { margin-bottom: 5px; }
+      .tips li:last-child { margin-bottom: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>Tạo mã QR cho website &amp; WiFi</h1>
+        <p>Nhập thông tin bên dưới — mã QR <strong>cập nhật ngay khi bạn gõ</strong>. Quét thử bằng điện thoại, ưng ý thì tải về dạng PNG hoặc SVG để in. Nội dung được ghi cố định vào mã lúc tạo: cần thay đổi thì tạo và in mã mới.</p>
+      </header>
+
+      <div class="layout">
+        <!-- ===== Controls ===== -->
+        <section class="panel controls" aria-label="Thông tin mã QR">
+          <div class="tabs" role="tablist" aria-label="Loại mã QR">
+            <button type="button" role="tab" id="tab-web" aria-selected="true" aria-controls="panel-web" data-tab="web">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              Website
+            </button>
+            <button type="button" role="tab" id="tab-wifi" aria-selected="false" aria-controls="panel-wifi" data-tab="wifi">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+              WiFi
+            </button>
+            <button type="button" role="tab" id="tab-text" aria-selected="false" aria-controls="panel-text" data-tab="text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>
+              Văn bản
+            </button>
+          </div>
+
+          <!-- Website -->
+          <div id="panel-web" role="tabpanel" aria-labelledby="tab-web">
+            <div class="field">
+              <label class="lbl" for="urlInput">Địa chỉ website (URL)</label>
+              <input type="url" id="urlInput" inputmode="url" autocomplete="off" spellcheck="false"
+                     placeholder="VD: https://suckhoevang.vn hoặc youtube.com/@suckhoevang90" />
+              <p class="hint">Dán link trang web, kênh YouTube, trang Facebook… Nếu thiếu, trang sẽ tự thêm https:// vào trước.</p>
+            </div>
+          </div>
+
+          <!-- WiFi -->
+          <div id="panel-wifi" role="tabpanel" aria-labelledby="tab-wifi" hidden>
+            <div class="field">
+              <label class="lbl" for="ssidInput">Tên mạng WiFi (SSID)</label>
+              <input type="text" id="ssidInput" autocomplete="off" spellcheck="false" placeholder="VD: Wifi Nha Ola" />
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label class="lbl" for="encSelect">Bảo mật</label>
+                <select id="encSelect">
+                  <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">Không mật khẩu</option>
+                </select>
+              </div>
+              <div class="field" id="pwField">
+                <label class="lbl" for="pwInput">Mật khẩu WiFi</label>
+                <div class="pw-wrap">
+                  <input type="password" id="pwInput" autocomplete="off" spellcheck="false" placeholder="Mật khẩu mạng" />
+                  <button type="button" class="pw-toggle" id="pwToggle" aria-label="Hiện mật khẩu">Hiện</button>
+                </div>
+              </div>
+            </div>
+            <label class="checkline">
+              <input type="checkbox" id="hiddenNet" />
+              Mạng ẩn (không phát tên WiFi)
+            </label>
+            <p class="hint">Khách chỉ cần mở camera quét mã là điện thoại tự nối WiFi — không phải đọc mật khẩu. Hầu hết điện thoại Android và iPhone đều hỗ trợ.</p>
+          </div>
+
+          <!-- Text -->
+          <div id="panel-text" role="tabpanel" aria-labelledby="tab-text" hidden>
+            <div class="field">
+              <label class="lbl" for="textInput">Nội dung văn bản</label>
+              <textarea id="textInput" placeholder="Nhập bất kỳ nội dung nào: số điện thoại, ghi chú, mã đơn hàng…"></textarea>
+            </div>
+          </div>
+
+          <hr class="divider" />
+          <p class="sect-title">Màu sắc</p>
+          <div class="swatches" id="swatches" role="group" aria-label="Bộ màu có sẵn"></div>
+          <div class="color-row">
+            <label class="color-pick">Màu mã
+              <input type="color" id="darkColor" value="#14201c" />
+            </label>
+            <label class="color-pick">Màu nền
+              <input type="color" id="lightColor" value="#ffffff" />
+            </label>
+          </div>
+
+          <hr class="divider" />
+          <p class="sect-title">Kích thước &amp; độ bền mã</p>
+          <div class="field">
+            <div class="range-head">
+              <label class="lbl" for="sizeRange" style="margin:0">Kích thước khi tải về</label>
+              <output id="sizeOut" for="sizeRange">1024 × 1024 px</output>
+            </div>
+            <input type="range" id="sizeRange" min="256" max="2048" step="128" value="1024" />
+            <p class="hint">In nhỏ (tem, danh thiếp): 512px là đủ. In lớn (bảng treo tường): chọn 1024px trở lên hoặc tải SVG để in sắc nét ở mọi cỡ.</p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="ecSelect">Mức sửa lỗi</label>
+            <select id="ecSelect">
+              <option value="L">Thấp (L) — mã gọn, chứa được nhiều chữ</option>
+              <option value="M" selected>Trung bình (M) — cân bằng</option>
+              <option value="Q">Cao (Q) — bền hơn khi in mờ</option>
+              <option value="H">Cao nhất (H) — quét được kể cả khi mã bị che/rách một phần</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- ===== Preview ===== -->
+        <section class="panel preview" aria-label="Xem trước mã QR">
+          <p class="sect-title" style="margin-bottom:12px">Xem trước</p>
+          <div class="qr-frame" id="qrFrame">
+            <div class="qr-empty" id="qrEmpty">Nhập thông tin bên trái,<br />mã QR sẽ hiện ở đây.</div>
+            <canvas id="qrCanvas" width="640" height="640" hidden></canvas>
+          </div>
+          <div class="payload" id="payloadBox" aria-label="Nội dung mã QR"></div>
+          <div class="warn" id="contrastWarn">Hai màu đang quá giống nhau — điện thoại sẽ khó quét. Hãy chọn màu mã đậm trên nền sáng.</div>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="dlPng" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              Tải PNG
+            </button>
+            <button type="button" class="btn btn-ghost" id="dlSvg" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              Tải SVG
+            </button>
+            <button type="button" class="btn btn-ghost" id="copyBtn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Sao chép ảnh
+            </button>
+            <button type="button" class="btn btn-ghost" id="printBtn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              In mã QR
+            </button>
+          </div>
+          <p class="toast" id="toast" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <!-- ===== Dàn trang A4 ===== -->
+      <section class="panel sheet" aria-label="Dàn trang in A4 nhiều mã QR">
+        <h2>Dàn trang A4 — in nhiều mã nhỏ để cắt ra dán</h2>
+        <p class="sub">Cùng một mã QR được xếp thành lưới trên trang A4. In ra, cắt theo viền là có nhiều tờ mã nhỏ để dán ở bàn, quầy thu ngân, cạnh router…</p>
+        <div class="sheet-controls">
+          <div class="field">
+            <label class="lbl" for="sheetSize">Kích thước mỗi mã</label>
+            <select id="sheetSize">
+              <option value="20">20 mm — rất nhỏ</option>
+              <option value="25">25 mm</option>
+              <option value="30" selected>30 mm</option>
+              <option value="40">40 mm</option>
+              <option value="50">50 mm — to, quét từ xa</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="sheetCount">Số mã cần in</label>
+            <input type="number" id="sheetCount" min="1" step="1" inputmode="numeric" placeholder="Kín trang" />
+            <p class="hint">Để trống = in kín trang. Nhập nhiều hơn sức chứa 1 trang thì máy tự in sang trang A4 tiếp theo.</p>
+          </div>
+          <div class="sheet-checks">
+            <label class="checkline">
+              <input type="checkbox" id="sheetBorder" checked />
+              Hiện viền cắt quanh mỗi mã
+            </label>
+            <label class="checkline">
+              <input type="checkbox" id="sheetLabel" checked />
+              Hiện nhãn dưới mỗi mã
+            </label>
+          </div>
+        </div>
+        <p class="sheet-info" id="sheetInfo" aria-live="polite"></p>
+        <div class="a4-preview" id="a4Preview">
+          <div class="a4-empty">Nhập thông tin ở trên,<br />trang A4 dàn sẵn sẽ hiện ở đây.</div>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-primary" id="printSheet" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            In trang A4
+          </button>
+        </div>
+        <p class="print-hint">Để in <strong>đúng kích thước mm thật</strong>: khi hộp thoại in hiện ra, chọn khổ giấy <strong>A4</strong>, mục <strong>Lề (Margins)</strong> chọn <strong>Không / None</strong> (trang đã tự chừa lề 10&nbsp;mm), mục <strong>Tỉ lệ (Scale)</strong> để <strong>100%</strong> hoặc Mặc định, và bật <strong>Đồ họa nền (Background graphics)</strong> nếu mã có màu nền. Mã được in dạng vector nên nét sắc, không bị nhòe như ảnh chụp màn hình.</p>
+      </section>
+
+      <section class="panel tips" aria-label="Mẹo dùng mã QR">
+        <h2>Mẹo để mã QR quét phát ăn ngay</h2>
+        <ul>
+          <li><strong>WiFi:</strong> in mã dán gần router hoặc sau tivi — khách tới nhà quét là nối mạng, khỏi đọc mật khẩu dài.</li>
+          <li><strong>Website:</strong> trước khi in hàng loạt, hãy quét thử bằng chính điện thoại của bạn và mở link kiểm tra.</li>
+          <li>Giữ màu mã <strong>đậm trên nền sáng</strong> và chừa khoảng trắng quanh mã — đừng cắt sát mép khi in.</li>
+          <li><strong>Muốn đổi trang đích sau khi đã in?</strong> Đừng trỏ mã thẳng tới trang cuối — hãy trỏ tới một link rút gọn do bạn quản lý (nơi cho phép đổi trang đích về sau). Khi đó in một lần, đổi đích bao nhiêu lần cũng được.</li>
+          <li>Đổi mật khẩu WiFi là mã cũ hết tác dụng — tạo và in lại mã mới.</li>
+          <li><strong>Cần nhiều mã nhỏ để dán?</strong> Dùng mục Dàn trang A4 ở trên: chọn cỡ mã, bật viền cắt, in ra rồi cắt theo viền là xong.</li>
+        </ul>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (id) { return document.getElementById(id); };
+
+        var state = { tab: "web", payload: "" };
+
+        var urlInput = $("urlInput"), ssidInput = $("ssidInput"), pwInput = $("pwInput"),
+            encSelect = $("encSelect"), hiddenNet = $("hiddenNet"), textInput = $("textInput"),
+            darkColor = $("darkColor"), lightColor = $("lightColor"),
+            sizeRange = $("sizeRange"), sizeOut = $("sizeOut"), ecSelect = $("ecSelect"),
+            canvas = $("qrCanvas"), qrEmpty = $("qrEmpty"), payloadBox = $("payloadBox"),
+            contrastWarn = $("contrastWarn"), toast = $("toast"),
+            dlPng = $("dlPng"), dlSvg = $("dlSvg"), copyBtn = $("copyBtn"), printBtn = $("printBtn"),
+            sheetSize = $("sheetSize"), sheetCount = $("sheetCount"),
+            sheetBorder = $("sheetBorder"), sheetLabel = $("sheetLabel"),
+            sheetInfo = $("sheetInfo"), a4Preview = $("a4Preview"), printSheet = $("printSheet");
+
+        /* ---------- Tabs ---------- */
+        var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+        tabs.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.tab = btn.getAttribute("data-tab");
+            tabs.forEach(function (b) {
+              var on = b === btn;
+              b.setAttribute("aria-selected", on ? "true" : "false");
+              $("panel-" + b.getAttribute("data-tab")).hidden = !on;
+            });
+            update();
+          });
+        });
+
+        /* ---------- WiFi helpers ---------- */
+        function escWifi(s) {
+          return String(s).replace(/([\\;,:"'])/g, "\\$1");
+        }
+        function buildWifi() {
+          var ssid = ssidInput.value;
+          if (!ssid) return "";
+          var enc = encSelect.value;
+          var out = "WIFI:T:" + enc + ";S:" + escWifi(ssid) + ";";
+          if (enc !== "nopass") out += "P:" + escWifi(pwInput.value) + ";";
+          if (hiddenNet.checked) out += "H:true;";
+          return out + ";";
+        }
+        function buildUrl() {
+          var v = urlInput.value.trim();
+          if (!v) return "";
+          if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v)) v = "https://" + v;
+          return v;
+        }
+        function currentPayload() {
+          if (state.tab === "web") return buildUrl();
+          if (state.tab === "wifi") return buildWifi();
+          return textInput.value;
+        }
+
+        /* ---------- Contrast check ---------- */
+        function luminance(hex) {
+          var c = hex.replace("#", "");
+          if (c.length === 3) c = c.split("").map(function (x) { return x + x; }).join("");
+          var n = parseInt(c, 16);
+          var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+          function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        }
+        function contrastRatio(a, b) {
+          var l1 = luminance(a), l2 = luminance(b);
+          if (l1 < l2) { var t = l1; l1 = l2; l2 = t; }
+          return (l1 + 0.05) / (l2 + 0.05);
+        }
+
+        /* ---------- Render ---------- */
+        var toastTimer = null;
+        function showToast(msg) {
+          toast.textContent = msg;
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.textContent = ""; }, 2600);
+        }
+        function setActionsEnabled(on) {
+          [dlPng, dlSvg, copyBtn, printBtn].forEach(function (b) { b.disabled = !on; });
+        }
+        function qrOptions(width) {
+          return {
+            width: width,
+            margin: 2,
+            errorCorrectionLevel: ecSelect.value,
+            color: { dark: darkColor.value, light: lightColor.value }
+          };
+        }
+        function update() {
+          var payload = currentPayload();
+          state.payload = payload;
+          payloadBox.textContent = payload;
+          var lowContrast = contrastRatio(darkColor.value, lightColor.value) < 3;
+          contrastWarn.classList.toggle("show", !!payload && lowContrast);
+          if (!payload || typeof QRCode === "undefined") {
+            canvas.hidden = true; qrEmpty.hidden = false; setActionsEnabled(false);
+            renderSheet();
+            return;
+          }
+          QRCode.toCanvas(canvas, payload, qrOptions(640), function (err) {
+            if (err) {
+              canvas.hidden = true; qrEmpty.hidden = false;
+              qrEmpty.innerHTML = "Nội dung quá dài cho một mã QR.<br />Hãy rút ngắn lại rồi thử tiếp.";
+              setActionsEnabled(false);
+              renderSheet();
+              return;
+            }
+            qrEmpty.hidden = true; canvas.hidden = false; setActionsEnabled(true);
+            renderSheet();
+          });
+        }
+
+        /* ---------- Dàn trang A4 ---------- */
+        var PAGE = { w: 210, h: 297, m: 10 }; /* mm — lề trang in mỗi phía */
+        var SHEET_GAP = 3; /* mm — khoảng hở giữa các ô: cắt ô này không phạm ô bên cạnh */
+        var CELL_PAD = 4; /* mm — đệm trắng trong ô quanh mã (vùng yên tĩnh để máy quét đọc được) */
+        var sheetImgCache = { key: "", url: "" };
+
+        function escapeHtml(s) {
+          return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        function sheetLabelText() {
+          if (state.tab === "wifi") return "WiFi: " + ssidInput.value;
+          if (state.tab === "web") return urlInput.value.trim();
+          var t = textInput.value.trim();
+          return t.length > 42 ? t.slice(0, 42) + "…" : t;
+        }
+        function sheetGeom() {
+          var qr = parseInt(sheetSize.value, 10);
+          var cellW = qr + CELL_PAD;
+          var cellH = qr + CELL_PAD + (sheetLabel.checked ? 6 : 0);
+          var usableW = PAGE.w - PAGE.m * 2, usableH = PAGE.h - PAGE.m * 2;
+          var cols = Math.max(1, Math.floor((usableW + SHEET_GAP) / (cellW + SHEET_GAP)));
+          var rows = Math.max(1, Math.floor((usableH + SHEET_GAP) / (cellH + SHEET_GAP)));
+          return { qr: qr, cellW: cellW, cellH: cellH, cols: cols, rows: rows, max: cols * rows };
+        }
+        function sheetWanted(g) {
+          var n = parseInt(sheetCount.value, 10);
+          return (!n || n < 1) ? g.max : n;
+        }
+        function fillSheetPreview(g, url) {
+          var label = sheetLabel.checked ? sheetLabelText() : "";
+          var n = Math.min(sheetWanted(g), g.max);
+          var pct = Math.round(g.qr / g.cellW * 100);
+          var html = "";
+          for (var i = 0; i < n; i++) {
+            html += '<div class="cell' + (sheetBorder.checked ? " cut" : "") + '">' +
+              '<img src="' + url + '" alt="" style="width:' + pct + '%" />' +
+              (label ? '<span class="cap">' + escapeHtml(label) + "</span>" : "") + "</div>";
+          }
+          a4Preview.style.gridTemplateColumns = "repeat(" + g.cols + ", 1fr)";
+          a4Preview.innerHTML = html;
+        }
+        function renderSheet() {
+          var g = sheetGeom();
+          printSheet.disabled = !state.payload;
+          if (!state.payload || typeof QRCode === "undefined") {
+            sheetInfo.textContent = "";
+            a4Preview.style.gridTemplateColumns = "";
+            a4Preview.innerHTML = '<div class="a4-empty">Nhập thông tin ở trên,<br />trang A4 dàn sẵn sẽ hiện ở đây.</div>';
+            return;
+          }
+          var wanted = sheetWanted(g);
+          var pages = Math.ceil(wanted / g.max);
+          sheetInfo.innerHTML = "Mỗi trang A4 xếp được <strong>" + g.max + " mã</strong> (" +
+            g.cols + " cột × " + g.rows + " hàng, mỗi mã đúng " + g.qr + " mm, các ô cách nhau " +
+            SHEET_GAP + " mm, lề trang " + PAGE.m + " mm). Bạn đang in <strong>" +
+            wanted + " mã</strong>" + (pages > 1 ? " — sẽ ra <strong>" + pages + " trang A4</strong>." : ".");
+          var key = state.payload + "|" + darkColor.value + "|" + lightColor.value + "|" + ecSelect.value;
+          if (sheetImgCache.key === key && sheetImgCache.url) { fillSheetPreview(g, sheetImgCache.url); return; }
+          var off = document.createElement("canvas");
+          QRCode.toCanvas(off, state.payload, qrOptions(512), function (err) {
+            if (err) {
+              a4Preview.style.gridTemplateColumns = "";
+              a4Preview.innerHTML = '<div class="a4-empty">Nội dung quá dài, chưa dàn trang được.</div>';
+              return;
+            }
+            sheetImgCache = { key: key, url: off.toDataURL("image/png") };
+            fillSheetPreview(sheetGeom(), sheetImgCache.url);
+          });
+        }
+        printSheet.addEventListener("click", function () {
+          if (!state.payload) return;
+          var g = sheetGeom();
+          var wanted = sheetWanted(g);
+          /* In bằng SVG (vector) thay vì ảnh PNG: nét mã sắc ở mọi máy in,
+             không bị nhòe do phóng ảnh raster lên khổ giấy. */
+          QRCode.toString(state.payload, Object.assign({ type: "svg" }, qrOptions(0)), function (err, svg) {
+            if (!err && svg) {
+              var clean = svg.replace(/\swidth="[^"]*"/, "").replace(/\sheight="[^"]*"/, "");
+              openSheetPrint(g, wanted, '<span class="qr">' + clean + "</span>");
+              return;
+            }
+            var off = document.createElement("canvas");
+            QRCode.toCanvas(off, state.payload, qrOptions(2048), function (err2) {
+              if (err2) { showToast("Chưa tạo được trang in — thử lại."); return; }
+              openSheetPrint(g, wanted, '<img src="' + off.toDataURL("image/png") + '" alt="Mã QR" />');
+            });
+          });
+        });
+        function openSheetPrint(g, wanted, qrHtml) {
+          var label = sheetLabel.checked ? sheetLabelText() : "";
+          /* Chia sẵn từng trang A4: mỗi trang là một khối cố định 210 × 296,5 mm
+             (trừ 0,5 mm tránh lỗi làm tròn khiến trình duyệt đùn thêm trang trắng),
+             lưới căn giữa trang, các ô cách nhau SHEET_GAP mm để cắt dễ. */
+          var pagesHtml = "";
+          var remaining = wanted;
+          while (remaining > 0) {
+            var n = Math.min(g.max, remaining);
+            var cells = "";
+            for (var i = 0; i < n; i++) {
+              cells += '<div class="cell">' + qrHtml +
+                (label ? '<div class="cap">' + escapeHtml(label) + "</div>" : "") + "</div>";
+            }
+            pagesHtml += '<div class="page"><div class="grid">' + cells + "</div></div>";
+            remaining -= n;
+          }
+          var borderCss = sheetBorder.checked
+            ? "border:0.3mm dashed #7d8a83;"
+            : "border:0.3mm solid transparent;";
+          var w = window.open("", "_blank");
+          if (!w) { showToast("Trình duyệt đã chặn cửa sổ in — hãy dùng nút Tải PNG rồi in file ảnh."); return; }
+          var doc = w.document;
+          doc.write("<!doctype html><html lang='vi'><head><meta charset='utf-8'><title>Dàn trang mã QR — A4</title><style>" +
+            "@page{size:A4 portrait;margin:0}" +
+            "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+            "html,body{margin:0;padding:0}" +
+            "body{font-family:sans-serif}" +
+            ".page{width:210mm;height:296.5mm;padding:" + PAGE.m + "mm;overflow:hidden;page-break-after:always;break-after:page}" +
+            ".page:last-child{page-break-after:auto;break-after:auto}" +
+            ".grid{display:grid;grid-template-columns:repeat(" + g.cols + "," + g.cellW + "mm);gap:" + SHEET_GAP + "mm;justify-content:center;align-content:start}" +
+            ".cell{width:" + g.cellW + "mm;height:" + g.cellH + "mm;" + borderCss +
+              "display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}" +
+            ".cell .qr,.cell .qr svg,.cell img{width:" + g.qr + "mm;height:" + g.qr + "mm;display:block}" +
+            ".cap{font-size:8.5pt;line-height:1.25;margin-top:1.2mm;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1mm;color:#222}" +
+            "</style></head><body>" + pagesHtml + "</body></html>");
+          doc.close();
+          w.focus();
+          setTimeout(function () { w.print(); }, 300);
+        }
+        [sheetSize].forEach(function (el) { el.addEventListener("change", renderSheet); });
+        sheetCount.addEventListener("input", renderSheet);
+        [sheetBorder, sheetLabel].forEach(function (el) { el.addEventListener("change", renderSheet); });
+
+        /* ---------- Color presets ---------- */
+        var presets = [
+          { name: "Đen trên trắng", dark: "#14201c", light: "#ffffff" },
+          { name: "Xanh lá đậm", dark: "#0e7a5f", light: "#ffffff" },
+          { name: "Xanh dương đậm", dark: "#14406e", light: "#ffffff" },
+          { name: "Đỏ đô", dark: "#8c2b1d", light: "#fff7f2" },
+          { name: "Tím than", dark: "#33255e", light: "#ffffff" },
+          { name: "Trắng trên đen", dark: "#ffffff", light: "#101613" }
+        ];
+        var swWrap = $("swatches");
+        presets.forEach(function (p) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "swatch"; b.title = p.name;
+          b.setAttribute("aria-label", "Bộ màu: " + p.name);
+          b.setAttribute("aria-pressed", "false");
+          b.innerHTML = '<span style="background:linear-gradient(135deg,' + p.dark + ' 0 50%,' + p.light + ' 50% 100%)"></span>';
+          b.addEventListener("click", function () {
+            darkColor.value = p.dark; lightColor.value = p.light;
+            markSwatches(); update();
+          });
+          b.dataset.dark = p.dark; b.dataset.light = p.light;
+          swWrap.appendChild(b);
+        });
+        function markSwatches() {
+          Array.prototype.forEach.call(swWrap.children, function (b) {
+            var on = b.dataset.dark.toLowerCase() === darkColor.value.toLowerCase() &&
+                     b.dataset.light.toLowerCase() === lightColor.value.toLowerCase();
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+        }
+
+        /* ---------- Downloads ---------- */
+        function fileBase() {
+          if (state.tab === "wifi") return "ma-qr-wifi-" + (ssidInput.value.trim() || "wifi");
+          if (state.tab === "web") return "ma-qr-website";
+          return "ma-qr";
+        }
+        function saveBlob(blob, name) {
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        }
+        dlPng.addEventListener("click", function () {
+          if (!state.payload) return;
+          var size = parseInt(sizeRange.value, 10);
+          var off = document.createElement("canvas");
+          QRCode.toCanvas(off, state.payload, qrOptions(size), function (err) {
+            if (err) { showToast("Chưa tạo được ảnh — thử giảm mức sửa lỗi."); return; }
+            if (off.toBlob) {
+              off.toBlob(function (blob) {
+                if (blob) { saveBlob(blob, fileBase() + "-" + size + "px.png"); showToast("Đã tải PNG " + size + "px."); }
+              }, "image/png");
+            } else {
+              var a = document.createElement("a");
+              a.href = off.toDataURL("image/png");
+              a.download = fileBase() + "-" + size + "px.png";
+              document.body.appendChild(a); a.click(); a.remove();
+              showToast("Đã tải PNG " + size + "px.");
+            }
+          });
+        });
+        dlSvg.addEventListener("click", function () {
+          if (!state.payload) return;
+          QRCode.toString(state.payload, Object.assign({ type: "svg" }, qrOptions(0)), function (err, svg) {
+            if (err || !svg) { showToast("Chưa tạo được SVG — thử lại."); return; }
+            saveBlob(new Blob([svg], { type: "image/svg+xml" }), fileBase() + ".svg");
+            showToast("Đã tải file SVG.");
+          });
+        });
+        copyBtn.addEventListener("click", function () {
+          if (!state.payload) return;
+          if (!(navigator.clipboard && window.ClipboardItem)) {
+            showToast("Trình duyệt này chưa hỗ trợ sao chép ảnh — hãy dùng nút Tải PNG.");
+            return;
+          }
+          var off = document.createElement("canvas");
+          QRCode.toCanvas(off, state.payload, qrOptions(1024), function (err) {
+            if (err) { showToast("Chưa sao chép được — thử lại."); return; }
+            off.toBlob(function (blob) {
+              if (!blob) { showToast("Chưa sao chép được — thử lại."); return; }
+              var item = {};
+              item["image/png"] = blob;
+              navigator.clipboard.write([new ClipboardItem(item)]).then(
+                function () { showToast("Đã sao chép ảnh mã QR — dán vào Word, Zalo, Facebook đều được."); },
+                function () { showToast("Sao chép bị chặn — hãy dùng nút Tải PNG."); }
+              );
+            }, "image/png");
+          });
+        });
+        printBtn.addEventListener("click", function () {
+          if (!state.payload) return;
+          QRCode.toString(state.payload, Object.assign({ type: "svg" }, qrOptions(0)), function (err, svg) {
+            var qrHtml;
+            if (!err && svg) {
+              qrHtml = svg.replace(/\swidth="[^"]*"/, "").replace(/\sheight="[^"]*"/, "");
+            }
+            openSinglePrint(qrHtml || null);
+          });
+        });
+        function openSinglePrint(svgStr) {
+          var w = window.open("", "_blank");
+          if (!w) { showToast("Trình duyệt đã chặn cửa sổ in — hãy dùng nút Tải PNG rồi in file ảnh."); return; }
+          var label = state.tab === "wifi"
+            ? "WiFi: " + ssidInput.value
+            : (state.tab === "web" ? urlInput.value.trim() : "");
+          var doc = w.document;
+          var bodyHtml;
+          if (svgStr) {
+            bodyHtml = '<div class="qr">' + svgStr + "</div>";
+          } else {
+            var off = document.createElement("canvas");
+            var done = false;
+            QRCode.toCanvas(off, state.payload, qrOptions(2048), function (err) {
+              if (err) { showToast("Chưa in được — thử lại."); try { w.close(); } catch (e) {} return; }
+              finishSinglePrint(w, doc, '<img src="' + off.toDataURL("image/png") + '" alt="Mã QR" />', label);
+              done = true;
+            });
+            if (done) return;
+            return;
+          }
+          finishSinglePrint(w, doc, bodyHtml, label);
+        }
+        function finishSinglePrint(w, doc, qrHtml, label) {
+          doc.write("<!doctype html><html lang='vi'><head><meta charset='utf-8'><title>In mã QR</title>" +
+            "<style>@page{size:A4 portrait;margin:0}" +
+            "*{-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+            "body{font-family:sans-serif;text-align:center;margin:0;padding:20mm 10mm}" +
+            ".qr svg,img.qr{width:90mm;height:90mm}" +
+            "img{width:90mm;height:90mm}" +
+            "p{font-size:14pt;margin-top:14px;word-break:break-all}</style></head><body>" +
+            qrHtml +
+            (label ? "<p>" + escapeHtml(label) + "</p>" : "") +
+            "</body></html>");
+          doc.close();
+          w.focus();
+          setTimeout(function () { w.print(); }, 250);
+        }
+
+        /* ---------- Wiring ---------- */
+        [urlInput, ssidInput, pwInput, textInput].forEach(function (el) {
+          el.addEventListener("input", update);
+        });
+        [encSelect, ecSelect].forEach(function (el) {
+          el.addEventListener("change", update);
+        });
+        hiddenNet.addEventListener("change", update);
+        encSelect.addEventListener("change", function () {
+          $("pwField").style.display = encSelect.value === "nopass" ? "none" : "";
+        });
+        $("pwToggle").addEventListener("click", function () {
+          var show = pwInput.type === "password";
+          pwInput.type = show ? "text" : "password";
+          this.textContent = show ? "Ẩn" : "Hiện";
+          this.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+        });
+        [darkColor, lightColor].forEach(function (el) {
+          el.addEventListener("input", function () { markSwatches(); update(); });
+        });
+        sizeRange.addEventListener("input", function () {
+          sizeOut.textContent = sizeRange.value + " × " + sizeRange.value + " px";
+        });
+
+        markSwatches();
+        update();
+      })();
+    </script>
+  </body>
+</html>
